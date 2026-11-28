@@ -34,12 +34,12 @@ const CITIES = [
   { ar: 'الإسماعيلية', en: 'Ismailia', lat: 30.5965, lon: 32.2715 },
 ];
 const PRAYERS = [
-  { key: 'Fajr', ar: 'الفجر', icon: '🌙' },
-  { key: 'Sunrise', ar: 'الشروق', icon: '🌅' },
-  { key: 'Dhuhr', ar: 'الظهر', icon: '☀️' },
-  { key: 'Asr', ar: 'العصر', icon: '🌤️' },
-  { key: 'Maghrib', ar: 'المغرب', icon: '🌇' },
-  { key: 'Isha', ar: 'العشاء', icon: '🌙' },
+  { key: 'Fajr', ar: 'الفجر', icon: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4 6.8 6.8 0 0 0 20 13.5z"/></svg>' },
+  { key: 'Sunrise', ar: 'الشروق', icon: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 14a4 4 0 0 1 8 0"/><path d="M12 6V3M10 5l2-2 2 2"/><path d="M3 18h18M3 21.5h18"/></svg>' },
+  { key: 'Dhuhr', ar: 'الظهر', icon: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2 12h2.5M19.5 12H22M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>' },
+  { key: 'Asr', ar: 'العصر', icon: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="9" r="3.2"/><path d="M10 2.5v1.5M3.5 9H5M5 4.5l1 1M15 4.5l-1 1"/><path d="M9.5 20h8.5a3 3 0 0 0 .6-5.9A4 4 0 0 0 11 15.6 2.5 2.5 0 0 0 9.5 20z"/></svg>' },
+  { key: 'Maghrib', ar: 'المغرب', icon: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 10a4 4 0 0 0 8 0"/><path d="M12 3v3M10 4l2 2 2-2"/><path d="M3 15h18M3 18.5h18"/></svg>' },
+  { key: 'Isha', ar: 'العشاء', icon: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4 6.8 6.8 0 0 0 20 13.5z"/></svg>' },
 ];
 const PRAYER_AR = Object.fromEntries(PRAYERS.map(p => [p.key, p.ar]));
 
@@ -325,7 +325,7 @@ async function renderAdhkarCats() {
     const cats = data.categories || [];
     box.innerHTML =
       featured.map(f => `<button class="cat-card featured" data-folder="${f.id}">
-        <h3>⭐ ${esc(f.titleAr)}</h3><p>${esc(f.subtitleAr || '')} • ${f.items.length} ذكر</p></button>`).join('') +
+        <h3><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9L12 3.5z"/></svg> ${esc(f.titleAr)}</h3><p>${esc(f.subtitleAr || '')} • ${f.items.length} ذكر</p></button>`).join('') +
       cats.map(c => `<button class="cat-card" data-cat="${c.id}">
         <h3><span class="cat-dot" style="background:#${c.color}"></span>${esc(c.titleAr)}</h3>
         <p>${esc(c.titleEn)}</p></button>`).join('');
@@ -779,6 +779,7 @@ loadTimes();
 route();
 
 /* ---------- زر تثبيت التطبيق (آخر نسخة من موقع التحديثات، يتحدث تلقائيًا) ---------- */
+const SVG_DL = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/></svg> ';
 const UPDATES_SITE_URL = 'https://ahmadi-updates-gamma.vercel.app';
 const UPDATES_API_URL = UPDATES_SITE_URL + '/api/version';
 async function refreshInstallButtons() {
@@ -790,10 +791,10 @@ async function refreshInstallButtons() {
     const d = await res.json();
     if (!d.apkUrl) throw new Error('no apkUrl');
     const sizeMb = d.sizeBytes ? Math.round(d.sizeBytes / 1048576) : null;
-    const label = '⬇ تثبيت التطبيق' + (d.versionCode ? ' — الإصدار ' + d.versionCode : '') + (sizeMb ? ' · ' + sizeMb + ' ميجا' : '');
+    const label = 'تثبيت التطبيق' + (d.versionCode ? ' — الإصدار ' + d.versionCode : '') + (sizeMb ? ' · ' + sizeMb + ' ميجا' : '');
     btns.forEach(b => {
       b.href = d.apkUrl;
-      b.textContent = label;
+      b.innerHTML = SVG_DL + label;
       b.removeAttribute('target');
     });
   } catch (e) { /* يبقى الرابط الاحتياطي لموقع التحديثات كما هو في HTML */ }

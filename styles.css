@@ -404,8 +404,9 @@ main { max-width: 1080px; margin: 0 auto; padding: 24px var(--screen-margin) 40p
 }
 .footer-about { display: flex; gap: 14px; align-items: flex-start; }
 .footer-logo { width: 56px; height: 56px; border-radius: 14px; flex-shrink: 0; }
-.footer-about h3, .footer-links h4, .footer-credit h4 { font-size: 18px; margin-bottom: 6px; }
-.footer-about p, .footer-credit p { color: var(--muted); font-size: 13px; font-weight: 500; }
+.footer-about h3, .footer-links h4, .footer-credit h4, .footer-dev h4 { font-size: 18px; margin-bottom: 6px; }
+.footer-about p, .footer-credit p, .footer-dev p { color: var(--muted); font-size: 13px; font-weight: 500; }
+.footer-dev strong { color: var(--text); font-size: 15px; }
 .footer-links { display: flex; flex-direction: column; gap: 4px; }
 .footer-links a { color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 500; }
 .footer-links a:hover { color: var(--text); }
@@ -429,3 +430,13 @@ main { max-width: 1080px; margin: 0 auto; padding: 24px var(--screen-margin) 40p
   .ayahs { font-size: 24px; padding: 8px 12px 18px; }
   .header-inner { flex-wrap: wrap; }
 }
+
+/* أيقونات SVG الاحترافية (نفس أسلوب أيقونات التطبيق — خطوط Material) */
+svg.ic { width: 1.15em; height: 1.15em; vertical-align: -0.18em; flex-shrink: 0; }
+.btn-primary svg.ic, .btn-download svg.ic, .btn-ghost svg.ic { width: 18px; height: 18px; }
+.theme-btn svg.ic, .nav-toggle svg.ic, .mode-toggle button svg.ic { width: 19px; height: 19px; }
+.door-icon svg { width: 28px; height: 28px; }
+.door-icon, .prayer-card .p-icon { color: var(--secondary); }
+.prayer-card .p-icon svg { width: 22px; height: 22px; }
+.needle svg { width: 44px; height: 44px; }
+h3 svg.ic { width: 18px; height: 18px; }
