@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="UPDATES" data-mode="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>الأحمدي — الصلاة والقرآن والأذكار</title>
+<meta name="description" content="موقع الأحمدي: مواقيت الصلاة، القرآن الكريم مع التلاوة، الأذكار، الأحاديث، القبلة، والتسبيح — الرفيق الإلكتروني لتطبيق الأحمدي.">
+<link rel="icon" type="image/png" href="assets/icon.png">
+<link rel="stylesheet" href="styles.css">
+<script src="themes.js"></script>
+</head>
+<body>
+<div class="aurora" aria-hidden="true"></div>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="#home">
+      <img src="assets/icon.png" alt="شعار الأحمدي" class="brand-logo">
+      <span class="brand-text">
+        <strong>الأحمدي</strong>
+        <small>الصلاة والقرآن والأذكار بهدوء</small>
+      </span>
+    </a>
+    <nav class="main-nav" id="mainNav">
+      <a href="#home" data-nav="home" class="active">الرئيسية</a>
+      <a href="#quran" data-nav="quran">القرآن الكريم</a>
+      <a href="#adhkar" data-nav="adhkar">الأذكار</a>
+      <a href="#hadith" data-nav="hadith">الأحاديث</a>
+      <a href="#qibla" data-nav="qibla">القبلة</a>
+      <a href="#tasbih" data-nav="tasbih">التسبيح</a>
+      <a href="#cards" data-nav="cards">بطاقات</a>
+    </nav>
+    <button class="theme-btn" id="themeBtn" aria-label="تغيير الثيم">🎨 الثيم</button>
+    <a class="btn-download" id="installAppBtn" href="https://ahmadi-updates-gamma.vercel.app" target="_blank" rel="noopener">⬇ تثبيت التطبيق</a>
+    <button class="nav-toggle" id="navToggle" aria-label="القائمة">☰</button>
+  </div>
+</header>
+
+<!-- لوحة مبدّل الثيمات — نفس الـ 20 ثيم بتوع التطبيق + فاتح/داكن -->
+<aside class="theme-panel glass glass-panel" id="themePanel" aria-label="اختيار الثيم">
+  <h3>ثيم الموقع</h3>
+  <p class="theme-sub">ثيم موقع التحديثات هو الافتراضي — وتحته كل ثيمات التطبيق العشرين، بتتحفظ على جهازك.</p>
+  <div class="mode-toggle">
+    <button id="modeDark" class="active">🌙 داكن</button>
+    <button id="modeLight">☀️ فاتح</button>
+  </div>
+  <div class="theme-list" id="themeList"></div>
+</aside>
+
+<main>
+  <!-- ============ HOME / PRAYER TIMES ============ -->
+  <section id="home" class="page active">
+    <div class="hero">
+      <div class="hero-badge" id="dateLine">جارٍ تحميل التاريخ…</div>
+      <h1>مواقيت الصلاة</h1>
+      <p class="hero-sub">مواقيت دقيقة لمدينتك — الطريقة المصرية (الهيئة العامة للمساحة)</p>
+
+      <div class="city-row">
+        <label for="citySelect">المدينة:</label>
+        <select id="citySelect"></select>
+        <button class="btn-ghost" id="refreshTimes">تحديث المواقيت</button>
+      </div>
+
+      <div class="next-prayer glass glass-panel" id="nextPrayerCard">
+        <div class="np-label" id="nextPrayerLabel">الصلاة القادمة</div>
+        <div class="np-name" id="nextPrayerName">…</div>
+        <div class="np-count" id="nextPrayerCount">--:--:--</div>
+        <div class="np-note" id="nextPrayerNote"></div>
+      </div>
+
+      <div class="prayer-grid" id="prayerGrid"></div>
+      <div class="error-box hidden" id="timesError"></div>
+      <p class="offline-note hidden" id="timesCachedNote">هذه مواقيت محفوظة من آخر تحميل ناجح — قد تختلف قليلًا عن اليوم.</p>
+    </div>
+
+    <div class="doors-head">
+      <h2>أقسام الأحمدي</h2>
+      <p>كل ما تحتاجه للعبادة اليومية في مكان واحد</p>
+    </div>
+    <div class="doors-grid">
+      <a class="door-card" href="#quran"><span class="door-icon">📖</span><h3>القرآن الكريم</h3><p>قراءة واستماع للقرآن الكريم</p></a>
+      <a class="door-card" href="#adhkar"><span class="door-icon">🤲</span><h3>الأذكار</h3><p>أذكار الصباح والمساء والنوم</p></a>
+      <a class="door-card" href="#hadith"><span class="door-icon">📜</span><h3>الأحاديث</h3><p>الأحاديث النبوية من كتبها المعتمدة</p></a>
+      <a class="door-card" href="#qibla"><span class="door-icon">🧭</span><h3>القبلة</h3><p>تحديد اتجاه القبلة بدقة</p></a>
+      <a class="door-card" href="#tasbih"><span class="door-icon">📿</span><h3>التسبيح</h3><p>عداد التسبيح الذكي</p></a>
+      <a class="door-card" href="#cards"><span class="door-icon">🎨</span><h3>بطاقات قرآنية</h3><p>صمّم بطاقة وشاركها</p></a>
+    </div>
+
+    <div class="app-cta glass glass-panel">
+      <img src="assets/icon.png" alt="الأحمدي" class="cta-logo">
+      <div class="cta-text">
+        <h3>عايز كل ده من غير إنترنت؟</h3>
+        <p>تطبيق الأحمدي للأندرويد فيه نفس المحتوى ويعمل دون إنترنت، مع الأذان والتنبيهات.</p>
+        <p class="deep-link">عندك التطبيق؟ افتح في التطبيق من موبايلك — والتحديثات توصلك من موقع التحديثات.</p>
+      </div>
+      <a class="btn-primary" id="installAppBtn2" href="https://ahmadi-updates-gamma.vercel.app" target="_blank" rel="noopener">⬇ تثبيت التطبيق</a>
+    </div>
+  </section>
+
+  <!-- ============ QURAN ============ -->
+  <section id="quran" class="page">
+    <div class="section-head">
+      <h2>القرآن الكريم</h2>
+      <p>النص العثماني — القارئ: مشاري العفاسي</p>
+    </div>
+    <div class="toolbar">
+      <input type="search" id="surahSearch" placeholder="ابحث عن سورة… (مثال: البقرة)">
+      <div class="audio-controls">
+        <button class="btn-primary" id="surahPlayBtn" disabled>▶ تشغيل السورة</button>
+        <button class="btn-ghost" id="surahStopBtn">■ إيقاف</button>
+      </div>
+    </div>
+    <div class="surah-list" id="surahList"><p class="loading">جارٍ تحميل فهرس السور…</p></div>
+    <div class="reader hidden" id="reader">
+      <div class="reader-head">
+        <button class="btn-ghost" id="readerBack">→ كل السور</button>
+        <h3 id="readerTitle"></h3>
+        <span class="reader-meta" id="readerMeta"></span>
+      </div>
+      <div class="bismillah" id="readerBismillah">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>
+      <div class="ayahs" id="ayahs"></div>
+      <p class="source-note">النص: الرسم العثماني — نفس نص التطبيق. التلاوة: مشاري العفاسي عبر everyayah.com.</p>
+    </div>
+  </section>
+
+  <!-- ============ ADHKAR ============ -->
+  <section id="adhkar" class="page">
+    <div class="section-head">
+      <h2>الأذكار</h2>
+      <p>من حصن المسلم — نفس أذكار التطبيق</p>
+    </div>
+    <div class="toolbar">
+      <input type="search" id="adhkarSearch" placeholder="ابحث في الأذكار…">
+    </div>
+    <div class="adhkar-cats" id="adhkarCats"><p class="loading">جارٍ تحميل الأذكار…</p></div>
+    <div class="folder-list" id="folderList"></div>
+    <div class="adhkar-items hidden" id="adhkarItems">
+      <div class="reader-head">
+        <button class="btn-ghost" id="adhkarBack">→ كل الأذكار</button>
+        <h3 id="adhkarTitle"></h3>
+      </div>
+      <div id="adhkarItemList"></div>
+    </div>
+  </section>
+
+  <!-- ============ HADITH ============ -->
+  <section id="hadith" class="page">
+    <div class="section-head">
+      <h2>الأحاديث</h2>
+      <p>نصوص حقيقية من كتب الحديث المعتمدة — تُحمّل عند الطلب</p>
+    </div>
+    <div class="book-grid" id="bookGrid"></div>
+    <div class="hadith-view hidden" id="hadithView">
+      <div class="reader-head">
+        <button class="btn-ghost" id="hadithBack">→ كل الكتب</button>
+        <h3 id="hadithBookTitle"></h3>
+        <span class="reader-meta" id="hadithCount"></span>
+      </div>
+      <div class="toolbar">
+        <input type="search" id="hadithSearch" placeholder="ابحث في الكتاب… (نص أو رقم)">
+      </div>
+      <div id="hadithList"><p class="loading">جارٍ تحميل الكتاب…</p></div>
+    </div>
+    <p class="source-note">المصدر: موسوعة الحديث (fawazahmed0/hadith-api) — تُعرض الدرجة فقط عندما يذكرها المصدر، وإلا يُكتب أن الدرجة غير مذكورة. كتابا البخاري ومسلم صحيحان بحكم مكانتهما. رياض الصالحين غير متوفر في هذا المصدر — موجود في التطبيق.</p>
+  </section>
+
+  <!-- ============ QIBLA ============ -->
+  <section id="qibla" class="page">
+    <div class="section-head">
+      <h2>اتجاه القبلة</h2>
+      <p>وجّه هاتفك — الإبرة تشير إلى الكعبة</p>
+    </div>
+    <div class="qibla-wrap glass glass-panel">
+      <div class="compass" id="compass">
+        <div class="compass-ring">
+          <span class="compass-n">ش</span>
+          <span class="compass-e">ق</span>
+          <span class="compass-s">ج</span>
+          <span class="compass-w">غ</span>
+          <div class="needle" id="needle">🕋</div>
+          <div class="compass-center">●</div>
+        </div>
+      </div>
+      <div class="qibla-info">
+        <p>اتجاه القبلة: <strong id="qiblaDeg">…</strong> درجة</p>
+        <p id="qiblaStatus">اضغط «حدد موقعي» لاستخدام موقعك الحالي.</p>
+        <div class="city-row">
+          <label for="qiblaCity">أو اختر مدينة:</label>
+          <select id="qiblaCity"></select>
+        </div>
+        <button class="btn-primary" id="qiblaLocate">📍 حدد موقعي</button>
+        <button class="btn-ghost" id="qiblaSensor">🧭 فعّل البوصلة</button>
+      </div>
+    </div>
+    <p class="source-note">البوصلة تحتاج هاتفًا فيه حساس اتجاه وإذن الموقع. بدون حساس، يظهر لك الاتجاه بالدرجات فقط.</p>
+  </section>
+
+  <!-- ============ TASBIH ============ -->
+  <section id="tasbih" class="page">
+    <div class="section-head">
+      <h2>التسبيح</h2>
+      <p>اضغط للعدّ — يُحفظ عدّادك على جهازك</p>
+    </div>
+    <div class="tasbih-wrap glass glass-panel">
+      <div class="tasbih-presets" id="tasbihPresets"></div>
+      <div class="tasbih-counter" id="tasbihTap">
+        <div class="tasbih-text" id="tasbihText">سُبْحَانَ اللَّهِ</div>
+        <div class="tasbih-count" id="tasbihCount">0</div>
+        <div class="tasbih-target" id="tasbihTarget">الهدف: 33</div>
+        <div class="tasbih-progress"><div id="tasbihBar"></div></div>
+      </div>
+      <div class="tasbih-actions">
+        <button class="btn-ghost" id="tasbihReset">↺ تصفير</button>
+        <button class="btn-ghost" id="tasbihTotal">المجموع الكلي: <span id="tasbihTotalN">0</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CARDS ============ -->
+  <section id="cards" class="page">
+    <div class="section-head">
+      <h2>بطاقات قرآنية</h2>
+      <p>صمّم بطاقة من آية ونزّلها صورة وشاركها</p>
+    </div>
+    <div class="cards-wrap">
+      <div class="card-form glass">
+        <label>السورة:
+          <select id="cardSurah"></select>
+        </label>
+        <label>الآية:
+          <select id="cardAyah"></select>
+        </label>
+        <button class="btn-ghost" id="cardRandom">آية عشوائية</button>
+        <label>أو اكتب نصًا بنفسك:
+          <textarea id="cardText" rows="3" placeholder="اكتب ذكرًا أو حديثًا أو آية…"></textarea>
+        </label>
+        <label>المصدر (يظهر أسفل البطاقة):
+          <input type="text" id="cardSource" placeholder="مثال: سورة الإخلاص — آية 1">
+        </label>
+        <label>الخلفية:</label>
+        <div class="bg-picks" id="bgPicks"></div>
+        <label>حجم الخط: <input type="range" id="cardFontSize" min="28" max="64" value="44"></label>
+        <button class="btn-primary" id="cardDownload">⬇ تنزيل البطاقة PNG</button>
+      </div>
+      <div class="card-preview">
+        <canvas id="cardCanvas" width="1080" height="1080"></canvas>
+        <p class="source-note">صُنع الفيديو القرآني بخياراته الكاملة موجود في التطبيق — هنا تصميم البطاقات الثابتة.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-about">
+      <img src="assets/icon.png" alt="الأحمدي" class="footer-logo">
+      <div>
+        <h3>الأحمدي</h3>
+        <p>الصلاة والقرآن والأذكار بهدوء — موقع وتطبيق. التطبيق الكامل يعمل دون إنترنت ومع الأذان والتنبيهات.</p>
+        <p><a href="https://ahmadi-updates-gamma.vercel.app" target="_blank" rel="noopener">تحميل تطبيق الأحمدي للأندرويد</a></p>
+      </div>
+    </div>
+    <div class="footer-links">
+      <h4>أقسام الموقع</h4>
+      <a href="#home">مواقيت الصلاة</a>
+      <a href="#quran">القرآن الكريم</a>
+      <a href="#adhkar">الأذكار</a>
+      <a href="#hadith">الأحاديث</a>
+      <a href="#qibla">القبلة</a>
+      <a href="#tasbih">التسبيح</a>
+    </div>
+    <div class="footer-credit">
+      <h4>المصادر والحقوق</h4>
+      <p>مواقيت الصلاة: AlAdhan API (الطريقة المصرية). نص القرآن: الرسم العثماني. التلاوة: مشاري العفاسي (everyayah.com). الأذكار: حصن المسلم. الأحاديث: fawazahmed0/hadith-api.</p>
+      <p>موقع الأحمدي هو الرفيق الإلكتروني لتطبيق الأحمدي، المبني على تطبيق <a href="https://github.com/SammyNashed/Emran" target="_blank" rel="noopener">Emran</a> مفتوح المصدر للمطوّر Sammy Nashed — برخصة GPL-3.0.</p>
+    </div>
+  </div>
+  <div class="footer-bottom">© 2026 الأحمدي — جميع الحقوق محفوظة</div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
