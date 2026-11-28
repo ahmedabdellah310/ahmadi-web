@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-theme="UPDATES" data-mode="dark">
+<html lang="ar" dir="rtl" data-theme="MONOCHROME" data-mode="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -39,7 +39,7 @@
 <!-- لوحة مبدّل الثيمات — نفس الـ 20 ثيم بتوع التطبيق + فاتح/داكن -->
 <aside class="theme-panel glass glass-panel" id="themePanel" aria-label="اختيار الثيم">
   <h3>ثيم الموقع</h3>
-  <p class="theme-sub">ثيم موقع التحديثات هو الافتراضي — وتحته كل ثيمات التطبيق العشرين، بتتحفظ على جهازك.</p>
+  <p class="theme-sub">الأحادي (Pure Slate) هو الافتراضي دائمًا — بدّل الثيم من هنا أثناء الجلسة فقط، ويرجع للأحادي تلقائيًا مع كل تحديث للصفحة أو دخول جديد.</p>
   <div class="mode-toggle">
     <button id="modeDark" class="active"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4 6.8 6.8 0 0 0 20 13.5z"/></svg> داكن</button>
     <button id="modeLight"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2 12h2.5M19.5 12H22M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg> فاتح</button>
@@ -105,8 +105,9 @@
     </div>
     <div class="toolbar">
       <input type="search" id="surahSearch" placeholder="ابحث عن سورة… (مثال: البقرة)">
+      <button class="btn-ghost hidden" id="resumePageBtn"></button>
       <div class="audio-controls">
-        <button class="btn-primary" id="surahPlayBtn" disabled><svg class="ic" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M8 5.5v13l11-6.5-11-6.5z"/></svg> تشغيل السورة</button>
+        <button class="btn-primary" id="surahPlayBtn" disabled><svg class="ic" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M8 5.5v13l11-6.5-11-6.5z"/></svg> تشغيل الصفحة</button>
         <button class="btn-ghost" id="surahStopBtn"><svg class="ic" viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg> إيقاف</button>
       </div>
     </div>
@@ -117,9 +118,22 @@
         <h3 id="readerTitle"></h3>
         <span class="reader-meta" id="readerMeta"></span>
       </div>
-      <div class="bismillah" id="readerBismillah">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>
-      <div class="ayahs" id="ayahs"></div>
-      <!-- نص القرآن: الرسم العثماني — التلاوة: مشاري العفاسي (everyayah.com) — موثّق في README.md -->
+      <div class="mushaf-nav">
+        <button class="btn-ghost" id="pagePrev">الصفحة السابقة ›</button>
+        <div class="mushaf-goto">
+          <label for="pageInput">صفحة</label>
+          <input type="number" id="pageInput" min="1" max="604" inputmode="numeric" aria-label="رقم الصفحة">
+          <span>/ ٦٠٤</span>
+        </div>
+        <button class="btn-ghost" id="pageNext">‹ الصفحة التالية</button>
+        <button class="btn-primary" id="pagePlayBtn"><svg class="ic" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M8 5.5v13l11-6.5-11-6.5z"/></svg> تشغيل الصفحة</button>
+        <button class="btn-ghost" id="pageStopBtn"><svg class="ic" viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg> إيقاف</button>
+      </div>
+      <div class="mushaf-wrap" id="mushafWrap">
+        <div class="mushaf-page" id="mushafPage"></div>
+      </div>
+      <p class="source-note">المصحف بصفحاته الخمس عشرة سطرًا كما في التطبيق — اسحب يمينًا أو يسارًا للتنقل بين الصفحات.</p>
+      <!-- صفحات المصحف: نفس ملفات التطبيق mushaf_lines.json + pages.json + mushaf_marks.json — موثّق في README.md -->
     </div>
   </section>
 
@@ -178,7 +192,7 @@
           <span class="compass-e">ق</span>
           <span class="compass-s">ج</span>
           <span class="compass-w">غ</span>
-          <div class="needle" id="needle"><svg class="ic" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1" fill="#FFFFFF" stroke="none"/><rect x="7" y="9.5" width="10" height="1.8" fill="#E9CB86" stroke="none"/></svg></div>
+          <div class="needle" id="needle"><svg class="ic" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1" fill="#FFFFFF" stroke="none"/><rect x="7" y="9.5" width="10" height="1.8" fill="#E2E8F0" stroke="none"/></svg></div>
           <div class="compass-center">●</div>
         </div>
       </div>
@@ -272,11 +286,12 @@
     </div>
     <!-- المصادر والحقوق موثّقة في الكود المصدري (README.md) فقط — لا تظهر في واجهة الموقع -->
     <div class="footer-dev">
-      <h4>المطوّر</h4>
-      <p><strong>أحمد عبداللاه</strong></p>
-      <p>مطوّر تطبيق وموقع الأحمدي.</p>
-      <p><a href="https://t.me/ahmedabdellah310_bot" target="_blank" rel="noopener">بوت تيليجرام: @ahmedabdellah310_bot</a></p>
+      <img src="assets/developer_photo.jpg" alt="أحمد عبداللاه" class="dev-photo" id="devPhoto">
+      <h4>أحمد عبداللاه</h4>
+      <a class="dev-btn" href="https://t.me/ahmedabdellah310_bot" target="_blank" rel="noopener">افتح البوت على تيليجرام</a>
+      <a class="dev-btn" href="https://www.facebook.com/share/1bzDtsm17e/" target="_blank" rel="noopener">صفحتي على فيسبوك</a>
     </div>
+    <div class="dev-zoom hidden" id="devZoom"><img src="assets/developer_photo.jpg" alt="أحمد عبداللاه"></div>
   </div>
   <div class="footer-bottom">© 2026 الأحمدي — جميع الحقوق محفوظة</div>
 </footer>

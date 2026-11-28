@@ -1,16 +1,15 @@
-/* الأحمدي — موقع ويب | الستايل الافتراضي = ستايل موقع التحديثات والرفع
-   (خلفية بحرية #040A18→#1F6B80، كروت زجاجية، أزرار بيضاء، ذهبي #E9CB86 للتمييز)
+/* الأحمدي — موقع ويب | الستايل الافتراضي = الأحادي «Pure Slate» (MONOCHROME)
+   خلفية #0B0C0E، سطح #1A1C1F، أبيض/رمادي فاتح للتمييز — نفس ثيم التطبيق الافتراضي.
+   الثيمات العشرون من التطبيق موجودة في themes.js ويبدّلها زر الثيم أثناء الجلسة فقط،
+   ويرجع الموقع للأحادي مع كل تحميل جديد للصفحة.
    المصدر: ui/theme/Color.kt + ui/theme/Type.kt + ui/components/LiquidGlass.kt
    + ui/design/Glass.kt + ui/design/Tokens.kt + ui/theme/Theme.kt
-   - الخلفية: cosmic aurora (قاعدة background + ضباب مركزي + توهج primary من فوق
-     + توهج secondary من تحت) — قيم LiquidGlass.kt بالظبط
-   - الكروت: liquid glass — فيلم frost #0A1630 بشفافية 34% (دارك) / أبيض 42% (فاتح)،
+   - الكروت: liquid glass — فيلم frost بشفافية 34% (دارك) / أبيض 42% (فاتح)،
      إطار ink بشفافية 12%، إضاءة علوية 5%، ظل أسود 34% بإزاحة 0/10 وblur 24
    - الزوايا: panel 32 / row 26 / control 18 — هوامش الشاشة 20
    - النص: ظل أسود 45% بإزاحة 0/2 وblur 6 (Theme.kt) — في الدارك بس
    - الخطوط: Cairo للواجهة (300–750)، Inter للإنجليزي والأرقام (tabular)،
      El Messiri للعناوين، Amiri + KFGQPC Hafs لنص القرآن — ملفات من التطبيق نفسه
-   - الذهبي #E9CB86 هو لون التمييز (روابط/وسوم/تقدم) — والأزرار الرئيسية بيضاء
 
 /* ---------- الخطوط (من سورس التطبيق: app/src/main/res/font/) ---------- */
 @font-face { font-family: 'Cairo'; src: url('assets/fonts/cairo.ttf') format('truetype'); font-weight: 300 750; font-style: normal; font-display: swap; }
@@ -21,17 +20,17 @@
 @font-face { font-family: 'El Messiri'; src: url('assets/fonts/el_messiri_regular.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
 @font-face { font-family: 'El Messiri'; src: url('assets/fonts/el_messiri_medium.ttf') format('truetype'); font-weight: 500; font-style: normal; font-display: swap; }
 
-/* ---------- متغيرات الثيم (القيم الافتراضية = Expressive الدارك، themes.js يبدّلها) ---------- */
+/* ---------- متغيرات الثيم (القيم الافتراضية = الأحادي MONOCHROME، themes.js يبدّلها أثناء الجلسة) ---------- */
 :root {
-  --primary: #FFFFFF; --secondary: #E9CB86; --bg: linear-gradient(180deg,#040A18 0,#071626 45%,#123F55 85%,#1F6B80 100%); --surface: #0A1630;
-  --on-primary: #0B1B33; --text: #FFFFFF; --muted: #C7D3E4; --success: #E9CB86;
-  --ink-rgb: 255,255,255; --primary-rgb: 255,255,255;
-  --glow-p: rgba(255,255,255,0.16); --glow-p2: rgba(255,255,255,0.04);
-  --glow-s: rgba(233,203,134,0.13); --glow-s2: rgba(233,203,134,0.03);
+  --primary: #E2E8F0; --secondary: #94A3B8; --bg: #0B0C0E; --surface: #1A1C1F;
+  --on-primary: #000000; --text: #F8FAFC; --muted: #64748B; --success: #10B981;
+  --ink-rgb: 248,250,252; --primary-rgb: 226,232,240;
+  --glow-p: rgba(226,232,240,0.16); --glow-p2: rgba(226,232,240,0.04);
+  --glow-s: rgba(148,163,184,0.13); --glow-s2: rgba(148,163,184,0.03);
   --fog-1: rgba(0,0,0,0); --fog-2: rgba(0,0,0,0);
-  --frost: rgba(10,22,48,0.34); --frost-strong: rgba(10,22,48,0.42);
-  --rim: rgba(255,255,255,0.12); --shadow: rgba(0,0,0,0.25);
-  --text-shadow: none;
+  --frost: rgba(26,28,31,0.55); --frost-strong: rgba(26,28,31,0.65);
+  --rim: rgba(248,250,252,0.12); --shadow: rgba(0,0,0,0.34);
+  --text-shadow: 0 2px 6px rgba(0,0,0,0.45);
   --font-ui: 'Cairo', 'Inter', system-ui, sans-serif;
   --font-en: 'Inter', 'Cairo', system-ui, sans-serif;
   --font-head: 'El Messiri', 'Cairo', sans-serif;
@@ -42,6 +41,7 @@
 
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
+html, body { overflow-x: hidden; }
 body {
   margin: 0; min-height: 100vh;
   background: var(--bg); color: var(--text);
@@ -51,7 +51,7 @@ body {
 }
 html[data-mode="light"] body { text-shadow: none; }
 
-/* ثيم موقع التحديثات (الافتراضي) — خلفية البحر + روابط ذهبية */
+/* ثيم «موقع التحديثات» — اختيار داخل الجلسة فقط (خلفية البحر + روابط ذهبية) */
 html[data-theme="UPDATES"] body {
   background: linear-gradient(180deg,#040A18 0,#071626 45%,#123F55 85%,#1F6B80 100%) fixed;
   text-shadow: none;
@@ -277,15 +277,65 @@ main { max-width: 1080px; margin: 0 auto; padding: 24px var(--screen-margin) 40p
 .reader-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
 .reader-head h3 { font-size: 24px; flex: 1; }
 .reader-meta { color: var(--muted); font-size: 13px; font-weight: 500; }
-.bismillah { font-family: var(--font-quran); font-size: 30px; text-align: center; padding: 10px 0 18px; }
-.ayahs {
-  font-family: var(--font-quran); font-size: 27px; line-height: 2.3; text-align: justify;
-  padding: 8px 22px 22px;
+/* ---------- المصحف — صفحات كما في التطبيق (MushafPageView.kt) ----------
+   ورقة بلون نهار المصحف #F7EFDF وحبر #1E1912 وزخرفة #A9844A (QuranThemeMode.DAY).
+   15 سطرًا في الصفحة (8 في الصفحتين 1 و2)، إطار مزدوج، رأس الصفحة (السورة/الجزء)،
+   رقم الصفحة أسفل بين خطّين، وحجم خط واحد للصفحة كلها يضبطه fitMushafPage(). */
+.mushaf-nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.mushaf-goto { display: flex; align-items: center; gap: 6px; margin-inline-start: auto; }
+.mushaf-goto label { font-weight: 500; font-size: 14px; }
+.mushaf-goto input[type="number"] { width: 76px; text-align: center; padding: 8px 6px; direction: ltr; }
+.mushaf-goto span { color: var(--muted); font-size: 14px; font-weight: 500; }
+.mushaf-wrap { outline: none; }
+.mushaf-page {
+  --m-font: 26px;
+  max-width: 560px; margin: 0 auto; padding: 14px 16px 10px;
+  background: #F7EFDF; color: #1E1912; border-radius: 10px;
+  box-shadow: 0 10px 28px var(--shadow); text-shadow: none;
+  position: relative; overflow: hidden;
 }
-.ayah { cursor: pointer; border-radius: 10px; padding: 2px 4px; }
-.ayah:hover { background: rgba(var(--primary-rgb), 0.14); }
-.ayah.playing { background: rgba(var(--primary-rgb), 0.22); color: var(--primary); }
-.ayah-num { font-family: 'Amiri', serif; font-size: 0.62em; color: var(--primary); padding: 0 2px; }
+/* انحناء الكعب مثل التطبيق: الصفحات الفردية كعبها يسارًا، والزوجية يمينًا */
+.mushaf-page.odd::before, .mushaf-page.even::before {
+  content: ''; position: absolute; top: 0; bottom: 0; width: 26px; pointer-events: none; z-index: 1;
+}
+.mushaf-page.odd::before { left: 0; background: linear-gradient(to right, rgba(0,0,0,0.075), transparent); }
+.mushaf-page.even::before { right: 0; background: linear-gradient(to left, rgba(0,0,0,0.075), transparent); }
+.m-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 0 17px 6px; color: #A9844A; font-family: 'Amiri', serif; font-weight: 700; font-size: 13px;
+}
+.m-frame { border: 1.5px solid rgba(169,132,74,0.55); border-radius: 4px; padding: 4px; }
+.m-frame-in { border: 1px solid rgba(169,132,74,0.35); border-radius: 3px; padding: 6px 14px 8px; }
+.m-line {
+  font-family: var(--font-quran); font-size: var(--m-font); line-height: 1.95;
+  text-align: justify; text-align-last: justify; text-justify: inter-word;
+  white-space: nowrap; overflow: hidden; min-height: calc(var(--m-font) * 1.95);
+}
+.m-line.centre { text-align: center; text-align-last: center; }
+.m-line.blank { visibility: hidden; }
+.m-line.basmala { text-align: center; text-align-last: center; }
+.m-line.header { display: flex; align-items: center; justify-content: center; min-height: calc(var(--m-font) * 1.95 * 1.35); }
+.m-surah-head { position: relative; width: min(100%, 320px); height: calc(var(--m-font) * 1.35); }
+.m-surah-art {
+  position: absolute; inset: 0; background-color: #A9844A;
+  -webkit-mask-image: url('assets/surah_header.png'); mask-image: url('assets/surah_header.png');
+  -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-position: center; mask-position: center;
+}
+.m-surah-name {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-family: 'Amiri', serif; font-weight: 700; font-size: calc(var(--m-font) * 0.62); color: #1E1912;
+  white-space: nowrap;
+}
+.m-word { cursor: pointer; border-radius: 6px; padding: 0 1px; }
+.m-word:hover { background: rgba(169,132,74,0.18); }
+.m-word.playing { background: rgba(169,132,74,0.30); }
+.m-mark { color: #A9844A; }
+.m-ayah-end { font-family: 'Amiri', serif; color: #A9844A; font-size: 0.85em; white-space: nowrap; }
+.m-foot { display: flex; align-items: center; justify-content: center; gap: 10px; padding-top: 6px; }
+.m-foot .m-rule { width: 22px; height: 1px; background: rgba(169,132,74,0.6); }
+.m-pagenum { font-family: 'Amiri', serif; font-weight: 700; font-size: 14px; color: #A9844A; }
 
 /* ---------- الأذكار ---------- */
 .adhkar-cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin-bottom: 16px; }
@@ -404,9 +454,25 @@ main { max-width: 1080px; margin: 0 auto; padding: 24px var(--screen-margin) 40p
 }
 .footer-about { display: flex; gap: 14px; align-items: flex-start; }
 .footer-logo { width: 56px; height: 56px; border-radius: 14px; flex-shrink: 0; }
-.footer-about h3, .footer-links h4, .footer-credit h4, .footer-dev h4 { font-size: 18px; margin-bottom: 6px; }
-.footer-about p, .footer-credit p, .footer-dev p { color: var(--muted); font-size: 13px; font-weight: 500; }
-.footer-dev strong { color: var(--text); font-size: 15px; }
+/* بطاقة المطوّر — نفس DeveloperCard.kt في التطبيق: صورة دائرية 124px (تكبير 300px عند الضغط)،
+   الاسم، ثم زرّا تيليجرام وفيسبوك (بدون إظهار اليوزر كنص). */
+.footer-dev { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.dev-photo {
+  width: 124px; height: 124px; border-radius: 50%; object-fit: cover; cursor: pointer;
+  box-shadow: 0 6px 16px var(--shadow);
+}
+.footer-dev h4 { font-size: 18px; margin: 10px 0 12px; }
+.dev-btn {
+  display: inline-block; background: rgba(var(--ink-rgb), 0.14); color: var(--text);
+  border-radius: 999px; padding: 10px 20px; text-decoration: none; font-weight: 500; font-size: 14px;
+  margin-bottom: 10px; white-space: nowrap;
+}
+.dev-btn:hover { background: rgba(var(--ink-rgb), 0.22); }
+.dev-zoom {
+  position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,0.78);
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.dev-zoom img { width: 300px; height: 300px; border-radius: 50%; object-fit: cover; }
 .footer-links { display: flex; flex-direction: column; gap: 4px; }
 .footer-links a { color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 500; }
 .footer-links a:hover { color: var(--text); }
@@ -427,8 +493,14 @@ main { max-width: 1080px; margin: 0 auto; padding: 24px var(--screen-margin) 40p
   .nav-toggle { display: block; margin-inline-start: auto; }
   .btn-download { display: none; }
   .np-count { font-size: 42px; }
-  .ayahs { font-size: 24px; padding: 8px 12px 18px; }
-  .header-inner { flex-wrap: wrap; }
+  .mushaf-page { padding: 10px 8px 8px; }
+  .m-frame-in { padding: 4px 8px 6px; }
+  .m-head { padding: 0 10px 4px; }
+  .mushaf-nav { gap: 6px; }
+  .mushaf-goto { margin-inline-start: 0; }
+  .brand-text small { display: none; }
+  .theme-btn { padding: 8px 10px; }
+  .header-inner { gap: 10px; }
 }
 
 /* أيقونات SVG الاحترافية (نفس أسلوب أيقونات التطبيق — خطوط Material) */

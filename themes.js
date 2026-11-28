@@ -1,5 +1,7 @@
-/* الأحمدي — الثيمات | «موقع التحديثات» هو الافتراضي (ستايل موقع الرفع)،
-   وتحته نفس الـ 20 ثيم من التطبيق (ui/theme/Color.kt). النسخة الفاتحة مشتقة بنفس معادلة التطبيق
+/* الأحمدي — الثيمات | «أحادي / Pure Slate» (MONOCHROME) هو الافتراضي دائمًا
+   (في التطبيق وفي الموقع): زر الثيم يبدّل أثناء الجلسة فقط، وعند كل تحميل
+   للصفحة أو دخول جديد يعود الموقع للأحادي تلقائيًا — لا يُحفظ أي اختيار.
+   تحته نفس الـ 20 ثيم من التطبيق (ui/theme/Color.kt). النسخة الفاتحة مشتقة بنفس معادلة التطبيق
    AppColors.toLightScheme() — نفس الألوان، نفس الهوية، محايدات معكوسة. */
 'use strict';
 
@@ -29,6 +31,7 @@ const ALAHMADY_THEMES = [
 
 const THEME_KEY = 'alahmady_theme';
 const MODE_KEY = 'alahmady_mode'; // 'dark' | 'light'
+const DEFAULT_THEME_KEY = 'MONOCHROME';
 
 /* ---------- أدوات ألوان (نفس معادلات Color.kt) ---------- */
 function hexToRgb(hex) {
@@ -85,18 +88,21 @@ function toLightScheme(t) {
 }
 
 /* ---------- تطبيق الثيم ---------- */
-function currentThemeKey() {
-  try { return localStorage.getItem(THEME_KEY) || 'UPDATES'; } catch (_) { return 'UPDATES'; }
-}
-function currentMode() {
-  try { return localStorage.getItem(MODE_KEY) || 'dark'; } catch (_) { return 'dark'; }
-}
+/* الافتراضي دائمًا الأحادي — أي ثيم محفوظ من قبل يُتجاهل عند التحميل،
+   وأي اختيار أثناء الجلسة يعيش في متغيرات الجلسة فقط (لا localStorage)،
+   فيرجع الموقع للأحادي مع كل تحديث للصفحة أو دخول جديد. */
+let sessionTheme = DEFAULT_THEME_KEY;
+let sessionMode = 'dark';
+function currentThemeKey() { return sessionTheme; }
+function currentMode() { return sessionMode; }
 function findTheme(key) {
   return ALAHMADY_THEMES.find(t => t.key === key) || ALAHMADY_THEMES[0];
 }
 
 function applyTheme(key, mode) {
   const base = findTheme(key);
+  sessionTheme = base.key;
+  sessionMode = mode;
   /* ثيم موقع التحديثات داكن دائمًا (التدرج البحري لا يشتق منه فاتح). */
   if (base.key === 'UPDATES') mode = 'dark';
   const t = mode === 'light' ? toLightScheme(base) : base;
@@ -146,10 +152,7 @@ function applyTheme(key, mode) {
     s.setProperty('--shadow', 'rgba(0,0,0,0.25)');
   }
   s.setProperty('--rim', rgba(t.onBackground, 0.12));
-  try {
-    localStorage.setItem(THEME_KEY, base.key);
-    localStorage.setItem(MODE_KEY, mode);
-  } catch (_) { /* التخزين غير متاح */ }
+  /* لا حفظ للثيم: كل تحميل جديد يبدأ بالأحادي (currentThemeKey دائمًا MONOCHROME). */
   document.dispatchEvent(new CustomEvent('alahmady-theme', { detail: { key: base.key, mode } }));
 }
 
@@ -192,8 +195,8 @@ function buildThemePanel() {
   markThemeUI();
 }
 
-/* طبّق الثيم المحفوظ فورًا (قبل رسم الصفحة) ثم ابنِ اللوحة عند جاهزية DOM */
-applyTheme(currentThemeKey(), currentMode());
+/* طبّق الأحادي فورًا (قبل رسم الصفحة) ثم ابنِ اللوحة عند جاهزية DOM */
+applyTheme(DEFAULT_THEME_KEY, 'dark');
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', buildThemePanel);
 } else {
