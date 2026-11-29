@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl" data-theme="MONOCHROME" data-mode="dark">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <title>مساعد الأحمدي AI — الأحمدي</title>
 <meta name="description" content="تحدث مع مساعد الأحمدي AI مباشرة من الموقع — يرد فورًا، بدون تيليجرام وبدون تسجيل.">
 <link rel="icon" type="image/png" href="assets/icon.png">
@@ -16,7 +16,7 @@
     <img class="chat-avatar" src="https://ahmadi-updates-gamma.vercel.app/icon.png" onerror="this.onerror=null;this.src='assets/icon.png'" alt="مساعد الأحمدي AI">
     <div class="chat-id">
       <div class="chat-name">مساعد الأحمدي AI</div>
-      <div class="chat-status" id="chatStatus">متصل الآن — يرد فورًا</div>
+      <div class="chat-status" id="chatStatus">متصل الآن</div>
     </div>
     <button class="chat-menu" id="chatMenuBtn" aria-label="خيارات"><svg class="ic" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
   </header>
@@ -65,6 +65,12 @@
   <div class="act danger" id="actDelMe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg> حذف لديّ فقط</div>
   <div class="act danger" id="actDelAll"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg> حذف لدى الجميع</div>
   <div class="sheet-cap">اضغط مطولًا على أي رسالة لفتح القائمة — واسحب الرسالة للرد عليها</div>
+</div>
+
+<!-- عارض الصور بملء الشاشة (زي واتساب): خلفية سوداء، إغلاق بالزر أو بالضغط خارج الصورة أو Esc -->
+<div class="lightbox" id="lightbox" role="dialog" aria-label="عرض الصورة">
+  <button class="lb-close" id="lbClose" aria-label="إغلاق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+  <img id="lbImg" alt="صورة">
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>

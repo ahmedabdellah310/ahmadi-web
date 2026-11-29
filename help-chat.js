@@ -1,7 +1,10 @@
 'use strict';
 /* مساعد الأحمدي AI — شات الموقع
    التخزين: Supabase (مشروع nusus) عبر REST + Realtime — نفس نمط شات مَكْنُونِي بالظبط:
-   جداول help_chat_sessions / help_chat_messages + Realtime + رفع الوسائط عبر /api/upload-media.
+   جداول help_chat_sessions / help_chat_messages + Realtime + رفع الوسائط: الصور عبر
+   /api/upload-media (imgbb)، والرسائل الصوتية مباشرة إلى Cloudinary من المتصفح —
+   Catbox لا يرسل CORS headers فلا يمكن للمتصفح قراءة نتيجة رفعه، كما أنه يرفض
+   عناوين سيرفر Vercel، فلا طريق للصوت عبر السيرفر إطلاقًا.
    + حفظ محلي (cache-first مثل مَكْنُونِي): الرسائل تظهر من localStorage فورًا ثم تُحدَّث من السيرفر.
    + قائمة انتظار محلية (outbox): الرسالة تُحفظ على الجهاز أولًا وتُرسل تلقائيًا عند عودة النت.
    الردود تأتي من خط أنابيب بوت تيليجرام أحمد — الصفحة لا تخترع أي رد محليًا. */
@@ -9,10 +12,15 @@
 const SUPABASE_URL = 'https://xmkqrzuuaylrucvznyew.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhta3FyenV1YXlscnVjdnpueWV3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU0Njk3NzgsImV4cCI6MjExMTA0NTc3OH0.1YqjU9d1OpSLudW6Rla4tAH0w8XSZd163C9PQjFdp4o';
 const UPLOAD_URL = 'https://ahmadi-updates-gamma.vercel.app/api/upload-media';
+/* Cloudinary — رفع صوتي غير موقَّع (unsigned): اسم السحابة واسم الـ preset فقط
+ * يعيشان في هذا الملف، وهما علنيان بالتصميم (لا يوجد أي سرّ هنا). */
+const CLOUDINARY_UPLOAD_URL = 'https://api.cloudinary.com/v1_1/kjmsgwpf/auto/upload';
+const CLOUDINARY_PRESET = 'alahmady_voice';
 const ICON_URL = 'https://ahmadi-updates-gamma.vercel.app/icon.png';
 const REACT_EMOJIS = ['❤️', '👍', '😂', '😮', '😢', '🙏'];
 const PICKER_EMOJIS = ['😊','😂','❤️','🙏','👍','😮','😢','🤲','🕌','📖','🌙','⭐','✨','💡','👏','🤝','😍','🥰','😇','🤔','😴','👋','💪','🌹','🌸','🍀','🎉','🙌','👌','✌️','🤗','😌','😔','😭','😡','🤯','😴','🕋','📿','☪️'];
 const MAX_REC_SECONDS = 120;
+const MAX_SEND_ATTEMPTS = 3;
 
 const $ = s => document.querySelector(s);
 const uid = () => 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -91,6 +99,7 @@ async function loadFromServer() {
   let changed = false;
   rows.forEach(r => {
     const old = S.msgs.get(r.id);
+    absorbTemp(r);
     if (!old || JSON.stringify(old) !== JSON.stringify(r)) { S.msgs.set(r.id, r); changed = true; }
   });
   if (changed) { saveCache(); render(); }
@@ -110,7 +119,7 @@ function subscribeRealtime() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'help_chat_messages', filter: 'session_id=eq.' + S.id }, payload => {
         if (payload.eventType === 'DELETE') { S.msgs.delete(payload.old.id); saveCache(); render(); return; }
         const row = payload.new;
-        if (row) { S.msgs.set(row.id, row); saveCache(); render(); }
+        if (row) { absorbTemp(row); S.msgs.set(row.id, row); saveCache(); render(); }
       })
       .subscribe();
   } catch (e) { /* polling covers it */ }
@@ -119,10 +128,41 @@ function subscribeRealtime() {
 /* ---------- العرض ---------- */
 const listEl = () => $('#chatMsgs');
 function visibleMsgs() {
-  return [...S.msgs.values()]
+  const all = [...S.msgs.values()]
     .filter(m => !(m.deleted_for || []).includes(S.key))
     .filter(m => !m._hide)
     .sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+  // Dedupe safety net: a local echo is dropped once its server row arrived
+  // (one-to-one: each server row absorbs at most one echo, so sending the
+  // same text twice never collapses two real messages).
+  const used = new Set();
+  const out = [];
+  for (const m of all) {
+    if (m._temp) {
+      const match = all.find(s => !s._temp && !used.has(s.id) &&
+        s.direction === m.direction && s.kind === m.kind && s.content === m.content &&
+        new Date(s.created_at) - new Date(m.created_at) >= 0 &&
+        new Date(s.created_at) - new Date(m.created_at) < 10 * 60 * 1000);
+      if (match) { used.add(match.id); continue; }
+    }
+    out.push(m);
+  }
+  return out;
+}
+/* A server row replaces its local echo (same message, same direction/kind/
+   content, created minutes after the echo) instead of showing beside it. */
+function absorbTemp(real) {
+  if (!real || !real.id) return;
+  for (const m of [...S.msgs.values()]) {
+    if (!m._temp) continue;
+    if (m.direction === real.direction && m.kind === real.kind && m.content === real.content) {
+      const dt = new Date(real.created_at) - new Date(m.created_at);
+      if (dt >= 0 && dt < 10 * 60 * 1000) {
+        S.msgs.delete(m.id);
+        S.outbox = S.outbox.filter(o => o.id !== m.id);
+      }
+    }
+  }
 }
 function isTyping() {
   const arr = visibleMsgs();
@@ -134,6 +174,7 @@ function isTyping() {
 }
 function ticksFor(m) {
   if (m.direction !== 'user') return '';
+  if (m._failed) return '<span class="ticks fail" title="فشل الإرسال">!</span>';
   if (m._temp || m.status === 'pending') return '<span class="ticks grey" title="تم الإرسال">' + tickSvg(1) + '</span>';
   if (m.status === 'processing') return '<span class="ticks grey" title="تم الاستلام">' + tickSvg(2) + '</span>';
   return '<span class="ticks blue" title="تم الرد">' + tickSvg(2) + '</span>';
@@ -178,6 +219,7 @@ function bodyHtml(m) {
   return inner;
 }
 function trashSvg() { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>'; }
+function failSvg() { return '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1 6h2v6h-2V8zm0 8h2v2h-2v-2z"/></svg>'; }
 function playSvg() { return '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5-11-6.5z"/></svg>'; }
 function pinSvg() { return '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 9V4h1a1 1 0 0 0 0-2H7a1 1 0 0 0 0 2h1v5c0 1.66-1.34 3-3 3v2h5.97v7l1 1 1-1v-7H19v-2c-1.66 0-3-1.34-3-3z"/></svg>'; }
 
@@ -191,14 +233,18 @@ function render() {
     el.innerHTML = '<div class="chat-empty"><img src="' + ICON_URL + '" onerror="this.onerror=null;this.src=\'assets/icon.png\'" alt="مساعد الأحمدي AI"><h2>مساعد الأحمدي AI</h2><p>اسأل عن مواقيت الصلاة، أو القرآن، أو الأذكار، أو أي حاجة في التطبيق — وهيرد عليك فورًا.</p>' +
       (S.tablesReady ? '' : '<p class="setup-note">جارٍ تجهيز الشات… سيعمل خلال لحظات.</p>') + '</div>';
   } else {
-    el.innerHTML = arr.map(m => {
+    el.innerHTML = arr.map((m, i) => {
       const pinned = S.pinned.has(m.id);
+      // WhatsApp spacing: clear gap when the sender changes, small gap
+      // between consecutive bubbles from the same sender.
+      const gap = (i === 0 || arr[i - 1].direction !== m.direction) ? ' gap' : '';
       const body = m.deleted_for_everyone
         ? bodyHtml(m)
         : quoteHtml(m) + bodyHtml(m) + reactsHtml(m);
-      return '<div class="msg ' + (m.direction === 'user' ? 'me' : 'bot') + (m.deleted_for_everyone ? ' deleted' : '') + '" data-id="' + esc(m.id) + '">' +
+      return '<div class="msg ' + (m.direction === 'user' ? 'me' : 'bot') + gap + (m.deleted_for_everyone ? ' deleted' : '') + (m._failed ? ' failed' : '') + '" data-id="' + esc(m.id) + '">' +
         (pinned ? '<span class="m-pin">' + pinSvg() + '</span>' : '') +
         body +
+        (m._failed ? '<div class="m-failed">' + failSvg() + ' فشل الإرسال — اضغط لإعادة المحاولة</div>' : '') +
         '<div class="m-meta"><span class="m-time">' + fmtTime(m.created_at) + '</span>' + ticksFor(m) + '</div></div>';
     }).join('') +
     (isTyping() ? '<div class="typing-bubble"><span class="tw">يكتب</span><i></i><i></i><i></i></div>' : '');
@@ -217,7 +263,7 @@ function updateStatus() {
   if (!st) return;
   if (!S.online) { st.textContent = 'غير متصل — الرسايل هتتبعت لما النت يرجع'; st.classList.remove('typing'); return; }
   if (isTyping()) { st.textContent = 'يكتب…'; st.classList.add('typing'); return; }
-  st.textContent = 'متصل الآن — يرد فورًا';
+  st.textContent = 'متصل الآن';
   st.classList.remove('typing');
 }
 
@@ -242,6 +288,9 @@ async function flushOutbox() {
     for (const item of [...S.outbox]) {
       const msg = S.msgs.get(item.id);
       if (!msg) { S.outbox = S.outbox.filter(o => o.id !== item.id); continue; }
+      // A failed row waits for the user to tap it — the loop never retries
+      // it on its own, and it never blocks the other rows.
+      if (msg._failed) continue;
       try {
         let mediaUrl = item.media_url || null;
         if (item.mediaData && !mediaUrl) {
@@ -261,16 +310,36 @@ async function flushOutbox() {
         saveOutbox(); saveCache(); render();
       } catch (e) {
         if (e.message === 'tables-missing') break;
-        // يبقى في القائمة ويُعاد تلقائيًا — الرسالة لا تضيع أبدًا
-        msg._failed = true;
+        // Counted failure: after 3 tries the message shows as failed
+        // (red mark + tap to retry) instead of hanging on the clock.
+        // A voice note whose upload the server rejects fails every time,
+        // so it must surface, not spin.
+        item._fails = (item._fails || 0) + 1;
+        if (item._fails >= MAX_SEND_ATTEMPTS) { msg._failed = true; saveCache(); }
+        saveOutbox();
       }
     }
   } finally { S.flushing = false; render(); }
 }
+/* Retry a failed message in place — same row, never a second bubble. */
+function retryFailed(msgId) {
+  const msg = S.msgs.get(msgId);
+  if (!msg || !msg._failed) return;
+  msg._failed = false;
+  const item = S.outbox.find(o => o.id === msgId);
+  if (item) item._fails = 0;
+  saveOutbox(); saveCache(); render();
+  flushOutbox();
+}
+let lastSent = { text: '', at: 0 };
 function sendText() {
   const box = $('#msgInput');
   const text = (box.value || '').trim();
   if (!text) return;
+  // Double-tap guard: the same text twice within a second is one send.
+  const now = Date.now();
+  if (text === lastSent.text && now - lastSent.at < 800) return;
+  lastSent = { text, at: now };
   const replyTo = S.replyTo; S.replyTo = null; updateReplyBar();
   box.value = ''; autoGrow(box); updateSendState();
   enqueue(localMsg('text', text, null, replyTo));
@@ -294,7 +363,18 @@ function dataUrlToBlob(dataUrl) {
   for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
   return new Blob([arr], { type: mime });
 }
+/* رفع صوتي مباشر إلى Cloudinary (unsigned preset): يرجع الرابط العام للملف. */
+async function uploadVoiceToCloudinary(blob, filename) {
+  const fd = new FormData();
+  fd.append('file', blob, filename);
+  fd.append('upload_preset', CLOUDINARY_PRESET);
+  const res = await fetch(CLOUDINARY_UPLOAD_URL, { method: 'POST', body: fd });
+  const json = await res.json().catch(() => null);
+  if (!res.ok || !json || !json.secure_url) throw new Error('upload-failed');
+  return json.secure_url;
+}
 async function uploadBlob(blob, filename) {
+  if (/\.webm$/i.test(filename)) return uploadVoiceToCloudinary(blob, filename);
   const fd = new FormData();
   fd.append('fileToUpload', blob, filename);
   const res = await fetch(UPLOAD_URL, { method: 'POST', body: fd });
@@ -461,6 +541,18 @@ function insertEmoji(e) {
   autoGrow(box); updateSendState();
 }
 
+/* ---------- عارض الصور بملء الشاشة (زي واتساب) ---------- */
+function openLightbox(src) {
+  $('#lbImg').src = src;
+  $('#lightbox').classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+function closeLightbox() {
+  $('#lightbox').classList.remove('show');
+  $('#lbImg').removeAttribute('src');
+  document.body.style.overflow = '';
+}
+
 /* ---------- تشغيل الصوت ---------- */
 function toggleAudio(url, btn) {
   if (S.audio && S.audioBtn === btn && !S.audio.paused) { S.audio.pause(); btn.innerHTML = playSvg(); return; }
@@ -499,10 +591,12 @@ function bindMsgGestures() {
   el.addEventListener('click', e => {
     const pill = e.target.closest('.pill');
     if (pill) { const msgEl = e.target.closest('.msg'); toggleReaction(msgEl.dataset.id, pill.dataset.react); return; }
+    const failed = e.target.closest('.msg.failed');
+    if (failed) { retryFailed(failed.dataset.id); return; }
     const vbtn = e.target.closest('.v-play');
     if (vbtn) { toggleAudio(vbtn.dataset.voice, vbtn); return; }
     const img = e.target.closest('.m-photo img');
-    if (img) { window.open(img.src, '_blank'); }
+    if (img) { openLightbox(img.src); }
   });
 }
 
@@ -522,7 +616,7 @@ function init() {
   loadCache();
   S.outbox.forEach(o => {
     if (!S.msgs.get(o.id)) {
-      S.msgs.set(o.id, { id: o.id, _temp: true, _localUrl: o.mediaData || null, session_id: S.id || null, direction: 'user', kind: o.kind, content: o.content || '', media_url: o.media_url || null, reply_to_id: o.reply_to_id || null, reactions: {}, deleted_for: [], deleted_for_everyone: false, status: 'pending', created_at: new Date().toISOString() });
+      S.msgs.set(o.id, { id: o.id, _temp: true, _failed: (o._fails || 0) >= MAX_SEND_ATTEMPTS, _localUrl: o.mediaData || null, session_id: S.id || null, direction: 'user', kind: o.kind, content: o.content || '', media_url: o.media_url || null, reply_to_id: o.reply_to_id || null, reactions: {}, deleted_for: [], deleted_for_everyone: false, status: 'pending', created_at: new Date().toISOString() });
     }
   });
   render();
@@ -532,6 +626,15 @@ function init() {
   box.addEventListener('keydown', e => {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendText(); }
   });
+  // Keyboard (WhatsApp behaviour): the input bar sits directly above the
+  // keyboard and the list shrinks + sticks to the bottom. The viewport meta
+  // (interactive-widget=resizes-content) does the resize; this only re-sticks
+  // the list when the visible area changes or the field is focused.
+  const stickToBottom = () => { const el = listEl(); if (el) el.scrollTop = el.scrollHeight; };
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', () => setTimeout(stickToBottom, 60));
+  }
+  box.addEventListener('focus', () => setTimeout(stickToBottom, 250));
   $('#sendBtn').addEventListener('click', sendText);
   $('#chatMenuBtn').addEventListener('click', () => {
     if (confirm('مسح نسخة المحادثة المحفوظة على جهازك؟ الرسائل تبقى محفوظة في السحابة، والرسايل اللي لسه متبعتتش مش هتتمسح.')) {
@@ -559,6 +662,9 @@ function init() {
   });
 
   $('#sheetBackdrop').addEventListener('click', closeSheet);
+  $('#lbClose').addEventListener('click', closeLightbox);
+  $('#lightbox').addEventListener('click', closeLightbox);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLightbox(); });
   document.querySelectorAll('#sheet .sheet-emojis button').forEach(b => {
     b.addEventListener('click', () => { if (sheetMsgId) { toggleReaction(sheetMsgId, b.dataset.e); closeSheet(); } });
   });

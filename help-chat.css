@@ -101,7 +101,7 @@ body.chat-page {
   padding: 16px 14px 10px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 3px;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
 }
@@ -135,6 +135,8 @@ body.chat-page {
   touch-action: pan-y;
 }
 @keyframes msgIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+/* فرق واضح بين مرسل وآخر، وفرق صغير بين رسالتين متتاليتين من نفس المرسل (زي واتساب) */
+.msg.gap { margin-top: 9px; }
 /* في العربية: رسائلي على اليسار، ورسائل البوت على اليمين (مثل واتساب) */
 .msg.me { margin-inline-start: auto; background: var(--bubble-me); color: #14171c; border-bottom-left-radius: 6px; }
 .msg.bot { margin-inline-end: auto; background: var(--bubble-bot); border: 1px solid var(--bubble-bot-border); border-bottom-right-radius: 6px; }
@@ -209,6 +211,17 @@ body.chat-page {
 }
 .msg .m-reacts .pill.mine { border-color: var(--gold); background: var(--gold-soft); }
 .msg.me .m-reacts .pill { background: rgba(0, 0, 0, 0.25); border-color: rgba(0, 0, 0, 0.2); color: #14171c; }
+
+/* رسالة فشل إرسالها: علامة حمراء واضحة بدل الساعة المعلّقة — الضغط عليها يعيد الإرسال */
+.msg.failed { outline: 1px solid rgba(255, 107, 107, 0.55); }
+.msg .m-failed {
+  display: flex; align-items: center; gap: 6px;
+  color: #ff6b6b; font-size: 12px; font-weight: 600;
+  margin-top: 5px; cursor: pointer;
+}
+.msg.me .m-failed { color: #7a1f1f; }
+.msg .m-failed svg { width: 14px; height: 14px; flex: none; }
+.msg .m-meta .ticks.fail { color: #ff6b6b; font-weight: 700; font-size: 13px; }
 
 /* رسالة محذوفة للجميع */
 .msg.deleted { font-style: italic; opacity: 0.65; }
@@ -411,6 +424,27 @@ body.chat-page {
   background: none; border: none; color: var(--muted); cursor: pointer; display: flex; padding: 6px;
 }
 .img-preview button svg { width: 20px; height: 20px; }
+
+/* عارض الصور بملء الشاشة (زي واتساب): خلفية سوداء، الصورة مكبّرة */
+.lightbox {
+  display: none;
+  position: fixed; inset: 0; z-index: 100;
+  background: rgba(0, 0, 0, 0.96);
+  align-items: center; justify-content: center;
+  cursor: zoom-out;
+}
+.lightbox.show { display: flex; }
+.lightbox img {
+  max-width: 100vw; max-height: 100vh;
+  object-fit: contain; cursor: default;
+}
+.lightbox .lb-close {
+  position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); inset-inline-start: 12px;
+  width: 42px; height: 42px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12); border: none; color: #fff;
+  display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 101;
+}
+.lightbox .lb-close svg { width: 22px; height: 22px; }
 
 /* زر زر المساعد في هيدر الموقع (index.html) */
 .helpchat-btn {
