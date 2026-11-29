@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Catbox CORS probe (temporary)</title></head>
+<body>
+<h1>Catbox CORS probe</h1>
+<pre id="out">RUNNING…</pre>
+<script>
+async function run() {
+  var out = document.getElementById('out');
+  try {
+    var fd = new FormData();
+    fd.append('reqtype', 'fileupload');
+    fd.append('fileToUpload', new Blob(['hello catbox cors test'], { type: 'text/plain' }), 'cors-test.txt');
+    var res = await fetch('https://catbox.moe/user/api.php', { method: 'POST', body: fd });
+    var text = await res.text();
+    out.textContent = 'FETCH OK status=' + res.status + ' body=' + text + ' ACAO=' + res.headers.get('access-control-allow-origin');
+  } catch (e) {
+    out.textContent = 'FETCH FAILED: ' + e.name + ' :: ' + e.message;
+  }
+}
+run();
+</script>
+</body>
+</html>
