@@ -197,6 +197,14 @@ main { max-width: 1080px; margin: 0 auto; padding: 24px var(--screen-margin) 40p
 .city-row { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
 .city-row label { font-weight: 500; }
 
+/* منتقي الموقع: محافظة ← مركز ← قرية (قاعدة بيانات مصر في data/egypt_governorates.json) */
+.loc-picker { margin-bottom: 18px; }
+.loc-row { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.loc-row label { font-weight: 500; }
+.loc-row select { min-width: 140px; max-width: 100%; }
+.loc-row select:disabled { opacity: 0.55; }
+.loc-status { color: var(--muted); font-size: 13px; font-weight: 500; margin: 4px 0 0; min-height: 1.3em; }
+
 .next-prayer { padding: 26px 20px 22px; margin-bottom: 16px; }
 .np-label { color: var(--muted); font-weight: 500; font-size: 14px; }
 .np-name { font-family: var(--font-head); font-weight: 500; font-size: 34px; margin: 2px 0 6px; }

@@ -60,31 +60,320 @@ function route() {
 window.addEventListener('hashchange', route);
 $('#navToggle').addEventListener('click', () => $('#mainNav').classList.toggle('open'));
 
-/* ---------- مواقيت الصلاة (AlAdhan API — الطريقة المصرية 5) ---------- */
+/* ---------- مواقيت الصلاة (AlAdhan API — الطريقة المصرية 5، بالإحداثيات) ---------- */
+/* الموقع: محافظة ← مركز ← قرية من data/egypt_governorates.json (ملف واحد مشترك:
+   27 محافظة، 364 مركزًا/قسمًا، 4623 قرية — من ويكيبيديا العربية، تعداد 2017).
+   المواقيت تُجلب بإحداثيات المكان (AlAdhan /v1/timings/{date}?latitude&longitude&method=5)
+   لأن أسماء القرى العربية لا يقبلها timingsByCity؛ الإحداثيات تأتي — بالترتيب —
+   من GPS (الأدق)، أو من ترميز المكان عبر Nominatim، أو من عاصمة المحافظة كبديل. */
 const TIMES_CACHE_KEY = 'alahmady_times_v1';
-const CITY_KEY = 'alahmady_city';
-let prayerData = null; // {date, timings:{...}, hijri}
+const LOC_KEY = 'alahmady_location_v1';
+const GEOCODE_KEY = 'alahmady_geocode_v1';
+const CITY_KEY = 'alahmady_city'; // قديم: فهرس المدينة قبل منتقي المحافظات (للهجرة فقط)
+let prayerData = null; // {label, lat, lon, today, tomorrow, dates, datesTomorrow}
 let nextPrayer = null; // {key, at:Date}
+let egyptData = null; // {governorates:[{name, centers:[{name, villages:[...]}]}]}
 
-function citySelectInit() {
-  const sel = $('#citySelect');
-  sel.innerHTML = CITIES.map((c, i) => `<option value="${i}">${c.ar}</option>`).join('');
-  const saved = parseInt(localStorage.getItem(CITY_KEY) || '0', 10);
-  sel.value = String(CITIES[saved] ? saved : 0);
-  sel.addEventListener('change', () => {
-    localStorage.setItem(CITY_KEY, sel.value);
-    loadTimes(true);
-  });
-  $('#refreshTimes').addEventListener('click', () => loadTimes(true));
-  const q = $('#qiblaCity');
-  q.innerHTML = CITIES.map((c, i) => `<option value="${i}">${c.ar}</option>`).join('');
-  q.value = sel.value;
-  q.addEventListener('change', () => qiblaFromCity(parseInt(q.value, 10)));
+/* إحداثيات عواصم المحافظات الـ27 (بديل عند تعذّر الترميز الدقيق) */
+const GOV_CAPITALS = {
+  'القاهرة': [30.0444, 31.2357], 'الجيزة': [30.0131, 31.2089],
+  'القليوبية': [30.4660, 31.1848], 'الإسكندرية': [31.2001, 29.9187],
+  'البحيرة': [31.0341, 30.4682], 'مطروح': [31.3543, 27.2373],
+  'الدقهلية': [31.0409, 31.3785], 'دمياط': [31.4165, 31.8133],
+  'كفر الشيخ': [31.1107, 30.9388], 'الغربية': [30.7865, 31.0004],
+  'المنوفية': [30.5595, 31.0106], 'الشرقية': [30.5877, 31.5020],
+  'الإسماعيلية': [30.5965, 32.2715], 'بورسعيد': [31.2653, 32.3019],
+  'السويس': [30.0566, 32.5263], 'الفيوم': [29.3084, 30.8428],
+  'بني سويف': [29.0661, 31.0994], 'المنيا': [28.1099, 30.7503],
+  'أسيوط': [27.1809, 31.1837], 'سوهاج': [26.5560, 31.6948],
+  'قنا': [26.1551, 32.7160], 'الأقصر': [25.6872, 32.6396],
+  'أسوان': [24.0889, 32.8998], 'البحر الأحمر': [27.2579, 33.8116],
+  'الوادي الجديد': [25.4514, 30.5460], 'شمال سيناء': [31.1319, 33.7984],
+  'جنوب سيناء': [28.2415, 33.6224],
+};
+/* ترحيل اختيار المدينة القديم (10 مدن) إلى محافظة/مركز */
+const OLD_CITY_TO_GOV = ['دمياط', 'القاهرة', 'الإسكندرية', 'الجيزة', 'الدقهلية', 'الغربية', 'الشرقية', 'بورسعيد', 'السويس', 'الإسماعيلية'];
+const OLD_CITY_TO_CENTER = ['دمياط', null, null, 'الجيزة', 'المنصورة', 'طنطا', 'الزقازيق', null, null, null];
+
+function capitalCoords(gov) {
+  const c = GOV_CAPITALS[gov] || GOV_CAPITALS['دمياط'];
+  return { lat: c[0], lon: c[1] };
+}
+function locationLabel(loc) {
+  if (!loc) return 'دمياط';
+  const parts = [];
+  if (loc.village) parts.push(loc.village);
+  if (loc.center && loc.center !== loc.gov) parts.push(loc.center);
+  parts.push(loc.gov);
+  return parts.join('، ');
+}
+function saveLocation() {
+  try { localStorage.setItem(LOC_KEY, JSON.stringify(location)); } catch (_) { /* تجاهل */ }
+}
+function loadSavedLocation() {
+  try {
+    const raw = localStorage.getItem(LOC_KEY);
+    if (raw) {
+      const l = JSON.parse(raw);
+      if (l && l.gov && typeof l.lat === 'number' && typeof l.lon === 'number') return l;
+    }
+  } catch (_) { /* تجاهل */ }
+  // ترحيل من اختيار المدينة القديم، وإلا الافتراضي: مركز دمياط (بدون قرية)
+  let gov = 'دمياط', center = 'دمياط';
+  try {
+    const old = parseInt(localStorage.getItem(CITY_KEY) || '', 10);
+    if (OLD_CITY_TO_GOV[old]) { gov = OLD_CITY_TO_GOV[old]; center = OLD_CITY_TO_CENTER[old] || null; }
+  } catch (_) { /* تجاهل */ }
+  const c = capitalCoords(gov);
+  return { gov, center, village: null, lat: c.lat, lon: c.lon, source: 'capital' };
+}
+let location = loadSavedLocation();
+
+/* ---------- تطبيع الأسماء العربية للمطابقة (إزالة التشكيل و«ال» والكلمات العامة) ---------- */
+function normAr(s) {
+  return String(s || '')
+    .replace(/[ً-ٰٟـ]/g, '')
+    .replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+    .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+    .replace(/محافظة|محافطة|مركز|قسم|مدينة|قرية|حي/g, '')
+    .replace(/[^ء-يa-z0-9]/gi, '');
+}
+function namesMatch(a, b) {
+  const x = normAr(a), y = normAr(b);
+  if (!x || !y || x.length < 2 || y.length < 2) return false;
+  if (x === y) return true;
+  // مطابقة جزئية فقط للكلمات الطويلة (≥4 أحرف بعد التطبيع) — حتى لا يطابق
+  // حي قصير مثل «أول» قرية مثل «أولاد حمام» خطأً.
+  if (Math.min(x.length, y.length) < 4) return false;
+  return x.indexOf(y) !== -1 || y.indexOf(x) !== -1;
+}
+function findGov(name) {
+  if (!egyptData || !name) return null;
+  return egyptData.governorates.find(g => namesMatch(g.name, name)) || null;
+}
+function findCenter(govObj, name) {
+  if (!govObj || !name) return null;
+  return govObj.centers.find(c => namesMatch(c.name, name)) || null;
+}
+function findVillage(centerObj, name) {
+  if (!centerObj || !name) return null;
+  return centerObj.villages.find(v => namesMatch(v, name)) || null;
+}
+/* مطابقة عنوان Nominatim (state/county/city/village…) مع قاعدة البيانات */
+function matchAddressToDataset(addr) {
+  if (!addr || !egyptData) return {};
+  const govObj = findGov(addr.state || addr.county || addr.city || '');
+  if (!govObj) return {};
+  const centerObj = findCenter(govObj, addr.county || addr.city || addr.town || addr.state_district || addr.suburb || '');
+  const village = centerObj
+    ? findVillage(centerObj, addr.village || addr.suburb || addr.neighbourhood || addr.town || addr.city || '')
+    : null;
+  return { gov: govObj.name, center: centerObj ? centerObj.name : null, village };
 }
 
-async function fetchTimings(city, dateStr) {
-  const url = 'https://api.aladhan.com/v1/timingsByCity?city=' + encodeURIComponent(city.en) +
-    '&country=Egypt&method=5&date=' + dateStr;
+/* ---------- ترميز جغرافي عبر Nominatim (مجاني، بلا مفتاح) ---------- */
+/* سياسة استخدام Nominatim: طلب واحد فقط عند كل اختيار/تحديد موقع من المستخدم،
+   بلا طلبات جماعية وبلا حلقات — والنتيجة تُحفظ محليًا فلا يتكرر الطلب لنفس المكان. */
+function readGeocodeCache() {
+  try { return JSON.parse(localStorage.getItem(GEOCODE_KEY) || '{}') || {}; } catch (_) { return {}; }
+}
+function writeGeocodeCache(m) {
+  try { localStorage.setItem(GEOCODE_KEY, JSON.stringify(m)); } catch (_) { /* تجاهل */ }
+}
+async function geocodePlace(label, query) {
+  const cache = readGeocodeCache();
+  if (cache[label]) return cache[label];
+  const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=ar&q=' +
+    encodeURIComponent(query);
+  const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+  if (!res.ok) throw new Error('Nominatim HTTP ' + res.status);
+  const arr = await res.json();
+  if (!arr || !arr.length) throw new Error('لا نتيجة');
+  const c = { lat: parseFloat(arr[0].lat), lon: parseFloat(arr[0].lon) };
+  if (isFinite(c.lat) && isFinite(c.lon)) {
+    cache[label] = c; writeGeocodeCache(cache);
+    return c;
+  }
+  throw new Error('لا نتيجة');
+}
+async function reverseGeocode(lat, lon) {
+  const url = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' + lat +
+    '&lon=' + lon + '&zoom=18&accept-language=ar';
+  const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+  if (!res.ok) throw new Error('Nominatim HTTP ' + res.status);
+  const j = await res.json();
+  return j.address || {};
+}
+/* ترميز المكان المحدد حاليًا في الخلفية؛ يحدّث الإحداثيات ويعيد تحميل المواقيت
+   فقط إذا كان الاختيار ما زال هو نفسه (حتى لا يطغى طلب قديم على اختيار أحدث). */
+let geocodeToken = 0;
+function refineCoordsInBackground() {
+  const token = ++geocodeToken;
+  const loc = location;
+  const label = locationLabel(loc);
+  const query = loc.village
+    ? loc.village + '، ' + loc.center + '، ' + loc.gov + '، مصر'
+    : (loc.center ? loc.center + '، ' + loc.gov + '، مصر' : loc.gov + '، مصر');
+  geocodePlace(label, query).then(c => {
+    if (token !== geocodeToken || locationLabel(location) !== label) return;
+    location = Object.assign({}, location, { lat: c.lat, lon: c.lon, source: 'geocode' });
+    saveLocation();
+    loadTimes(true);
+  }).catch(() => { /* يبقى البديل (عاصمة المحافظة أو GPS) كما هو */ });
+}
+
+function setLocStatus(msg) {
+  const el = $('#locStatus');
+  if (el) el.textContent = msg || '';
+}
+
+/* ---------- منتقي الموقع: محافظة ← مركز ← قرية ---------- */
+function fillGovSelect() {
+  const sel = $('#govSelect');
+  sel.innerHTML = egyptData.governorates.map(g => `<option value="${esc(g.name)}">${esc(g.name)}</option>`).join('');
+}
+function fillCenterSelect() {
+  const sel = $('#centerSelect');
+  const govObj = egyptData.governorates.find(g => g.name === location.gov);
+  const centers = govObj ? govObj.centers : [];
+  sel.innerHTML = centers.map(c => `<option value="${esc(c.name)}">${esc(c.name)}</option>`).join('');
+  if (location.center && centers.some(c => c.name === location.center)) sel.value = location.center;
+  else if (centers.length) { sel.value = centers[0].name; location.center = centers[0].name; }
+}
+function fillVillageSelect() {
+  const sel = $('#villageSelect');
+  const govObj = egyptData.governorates.find(g => g.name === location.gov);
+  const centerObj = govObj ? govObj.centers.find(c => c.name === location.center) : null;
+  const villages = centerObj ? centerObj.villages : [];
+  if (!villages.length) {
+    // مركز حضري/قسم بلا قرى (مثل أقسام القاهرة) أو مركز جديد لم تُسرد قراه بعد —
+    // المركز نفسه هو المكان، ولا خطوة قرية.
+    sel.innerHTML = '<option value="">لا توجد قرى مسجلة لهذا المركز</option>';
+    sel.disabled = true;
+    location.village = null;
+    return;
+  }
+  sel.disabled = false;
+  sel.innerHTML = '<option value="">اختر القرية… (اختياري)</option>' +
+    villages.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+  sel.value = (location.village && villages.includes(location.village)) ? location.village : '';
+}
+/* مزامنة القوائم الثلاث مع كائن الموقع الحالي (بعد تحميل البيانات أو تحديد GPS) */
+function syncPickerToLocation() {
+  if (!egyptData) return;
+  if (!egyptData.governorates.some(g => g.name === location.gov)) {
+    location.gov = 'دمياط'; location.center = 'دمياط'; location.village = null;
+    const c = capitalCoords(location.gov); location.lat = c.lat; location.lon = c.lon; location.source = 'capital';
+  }
+  fillGovSelect();
+  $('#govSelect').value = location.gov;
+  fillCenterSelect();
+  fillVillageSelect();
+}
+function applyManualSelection() {
+  const gov = $('#govSelect').value;
+  const center = $('#centerSelect').value;
+  const village = $('#villageSelect').disabled ? null : ($('#villageSelect').value || null);
+  const cap = capitalCoords(gov);
+  location = { gov, center, village, lat: cap.lat, lon: cap.lon, source: 'capital' };
+  saveLocation();
+  loadTimes(true);
+  refineCoordsInBackground();
+}
+
+async function locationPickerInit() {
+  // قائمة القبلة ما زالت بقائمة المدن العشر القديمة (بإحداثياتها) — لم تتغير.
+  const q = $('#qiblaCity');
+  q.innerHTML = CITIES.map((c, i) => `<option value="${i}">${c.ar}</option>`).join('');
+  q.addEventListener('change', () => qiblaFromCity(parseInt(q.value, 10)));
+  $('#refreshTimes').addEventListener('click', () => loadTimes(true));
+  $('#locateBtn').addEventListener('click', locatePrecise);
+  $('#govSelect').addEventListener('change', () => {
+    location.gov = $('#govSelect').value;
+    location.center = null; location.village = null;
+    fillCenterSelect();
+    fillVillageSelect();
+    applyManualSelection();
+  });
+  $('#centerSelect').addEventListener('change', () => {
+    fillVillageSelect();
+    applyManualSelection();
+  });
+  $('#villageSelect').addEventListener('change', applyManualSelection);
+  try {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 8000);
+    const res = await fetch('data/egypt_governorates.json', { signal: ctrl.signal });
+    clearTimeout(t);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    egyptData = await res.json();
+    if (!egyptData.governorates || !egyptData.governorates.length) throw new Error('بيانات فارغة');
+  } catch (e) {
+    setLocStatus('تعذّر تحميل قائمة المحافظات — المواقيت حسب ' + locationLabel(location) + ' (الافتراضي).');
+  }
+  if (egyptData) {
+    // ترحيل قديم: مركز محفوظ غير موجود في البيانات (اسم قديم) → أول مركز بالمحافظة
+    const govObj = egyptData.governorates.find(g => g.name === location.gov);
+    if (govObj && location.center && !govObj.centers.some(c => c.name === location.center)) {
+      location.center = govObj.centers.length ? govObj.centers[0].name : null;
+      location.village = null;
+      const cap = capitalCoords(location.gov); location.lat = cap.lat; location.lon = cap.lon; location.source = 'capital';
+      saveLocation();
+    }
+    syncPickerToLocation();
+    setLocStatus('موقعك: ' + locationLabel(location) + ' — اضغط «حدد موقعي بدقة» لاستخدام GPS، أو اختر من القوائم.');
+  }
+  loadTimes(true);
+}
+
+/* ---------- تحديد الموقع بدقة: GPS + ترميز عكسي عبر Nominatim ---------- */
+let locating = false;
+function locatePrecise() {
+  if (locating) return;
+  if (!navigator.geolocation) {
+    setLocStatus('المتصفح لا يدعم تحديد الموقع — اختر محافظتك يدويًا من القوائم.');
+    return;
+  }
+  locating = true;
+  setLocStatus('جارٍ تحديد موقعك بدقة…');
+  navigator.geolocation.getCurrentPosition(async (pos) => {
+    const lat = pos.coords.latitude, lon = pos.coords.longitude;
+    try {
+      const addr = await reverseGeocode(lat, lon);
+      const m = matchAddressToDataset(addr);
+      if (m.gov) {
+        const govObj = egyptData ? egyptData.governorates.find(g => g.name === m.gov) : null;
+        const center = m.center || (govObj && govObj.centers.length ? govObj.centers[0].name : null);
+        location = { gov: m.gov, center, village: m.village || null, lat, lon, source: 'gps' };
+        saveLocation();
+        syncPickerToLocation();
+        loadTimes(true);
+        setLocStatus('تم تحديد موقعك: ' + locationLabel(location) + ' — المواقيت حسب إحداثياتك الدقيقة.');
+      } else {
+        // تعرّفنا على الإحداثيات لا على الاسم: المواقيت دقيقة من GPS، والاختيار اليدوي يبقى.
+        location = Object.assign({}, location, { lat, lon, source: 'gps' });
+        saveLocation();
+        loadTimes(true);
+        setLocStatus('تم تحديد إحداثيات موقعك، لكن لم نتعرف على اسم القرية/المركز — المواقيت حسب موقعك الحالي، ويمكنك اختيار المكان يدويًا من القوائم.');
+      }
+    } catch (e) {
+      location = Object.assign({}, location, { lat, lon, source: 'gps' });
+      saveLocation();
+      loadTimes(true);
+      setLocStatus('تم تحديد موقعك، لكن تعذّر معرفة اسم المكان — المواقيت حسب إحداثياتك.');
+    }
+    locating = false;
+  }, (err) => {
+    locating = false;
+    setLocStatus(err && err.code === 1
+      ? 'لم تسمح بالوصول لموقعك — اختر محافظتك يدويًا من القوائم.'
+      : 'تعذّر الوصول لموقعك — تأكد من إذن الموقع أو اختر يدويًا من القوائم.');
+  }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
+}
+
+async function fetchTimingsByCoords(lat, lon, dateStr) {
+  const url = 'https://api.aladhan.com/v1/timings/' + dateStr +
+    '?latitude=' + lat.toFixed(4) + '&longitude=' + lon.toFixed(4) + '&method=5';
   const res = await fetch(url);
   if (!res.ok) throw new Error('تعذّر الوصول لخدمة المواقيت (HTTP ' + res.status + ')');
   const j = await res.json();
@@ -105,38 +394,39 @@ function timingsToDates(timings, baseDate) {
 }
 
 async function loadTimes(force) {
-  const idx = parseInt($('#citySelect').value, 10) || 0;
-  const city = CITIES[idx];
+  const label = locationLabel(location);
+  const lat = location.lat, lon = location.lon;
   const errBox = $('#timesError');
   const cachedNote = $('#timesCachedNote');
   errBox.classList.add('hidden');
   cachedNote.classList.add('hidden');
-  $('#dateLine').textContent = city.ar + ' — جارٍ تحميل المواقيت…';
+  $('#dateLine').textContent = label + ' — جارٍ تحميل المواقيت…';
   const today = new Date();
   const tomorrow = new Date(today); tomorrow.setDate(today.getDate() + 1);
   try {
     const [d0, d1] = await Promise.all([
-      fetchTimings(city, todayStr(today)),
-      fetchTimings(city, todayStr(tomorrow)),
+      fetchTimingsByCoords(lat, lon, todayStr(today)),
+      fetchTimingsByCoords(lat, lon, todayStr(tomorrow)),
     ]);
     prayerData = {
-      city, today: d0, tomorrow: d1,
+      label, lat, lon, today: d0, tomorrow: d1,
       dates: Object.assign(timingsToDates(d0.timings, today), {}),
       datesTomorrow: timingsToDates(d1.timings, tomorrow),
     };
     localStorage.setItem(TIMES_CACHE_KEY, JSON.stringify({
-      city: idx, savedAt: Date.now(), today: d0, tomorrow: d1,
+      loc: label, lat: +lat.toFixed(4), lon: +lon.toFixed(4),
+      savedAt: Date.now(), today: d0, tomorrow: d1,
     }));
     renderTimes();
   } catch (e) {
-    // Fallback: last cached timings for this city
+    // Fallback: last cached timings for this same place (same label + coords)
     try {
       const raw = localStorage.getItem(TIMES_CACHE_KEY);
       if (raw) {
         const c = JSON.parse(raw);
-        if (c.city === idx && c.today && c.tomorrow) {
+        if (c.loc === label && c.lat === +lat.toFixed(4) && c.lon === +lon.toFixed(4) && c.today && c.tomorrow) {
           prayerData = {
-            city, today: c.today, tomorrow: c.tomorrow,
+            label, lat, lon, today: c.today, tomorrow: c.tomorrow,
             dates: timingsToDates(c.today.timings, today),
             datesTomorrow: timingsToDates(c.tomorrow.timings, tomorrow),
           };
@@ -148,15 +438,16 @@ async function loadTimes(force) {
     } catch (_) { /* ignore, show error below */ }
     errBox.textContent = 'تعذّر تحميل مواقيت الصلاة — تحقق من الاتصال بالإنترنت ثم اضغط «تحديث المواقيت». (' + (e.message || e) + ')';
     errBox.classList.remove('hidden');
-    $('#dateLine').textContent = city.ar + ' — المواقيت غير متاحة حاليًا';
+    $('#dateLine').textContent = label + ' — المواقيت غير متاحة حاليًا';
   }
 }
+
 
 function renderTimes() {
   const d = prayerData;
   const h = d.today.date.hijri;
   const g = d.today.date.gregorian;
-  $('#dateLine').textContent = d.city.ar + ' • ' + h.weekday.ar + ' ' + h.day + ' ' + h.month.ar + ' ' + h.year + 'هـ • ' +
+  $('#dateLine').textContent = d.label + ' • ' + h.weekday.ar + ' ' + h.day + ' ' + h.month.ar + ' ' + h.year + 'هـ • ' +
     g.day + ' ' + g.month.en + ' ' + g.year + 'م';
   const grid = $('#prayerGrid');
   grid.innerHTML = PRAYERS.map(p => {
@@ -1029,13 +1320,12 @@ function drawCard() {
 /* ---------- التهيئة ---------- */
 $('#devPhoto').addEventListener('click', () => $('#devZoom').classList.remove('hidden'));
 $('#devZoom').addEventListener('click', () => $('#devZoom').classList.add('hidden'));
-citySelectInit();
+locationPickerInit(); /* يحمّل قائمة المحافظات ثم يستدعي loadTimes() بنفسه */
 renderSurahList();
 renderAdhkarCats();
 renderBookGrid();
 tasbihInit();
 cardInit();
-loadTimes();
 route();
 
 /* ---------- زر تثبيت التطبيق (آخر نسخة من موقع التحديثات، يتحدث تلقائيًا) ---------- */

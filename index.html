@@ -57,10 +57,20 @@
       <h1>مواقيت الصلاة</h1>
       <p class="hero-sub">مواقيت دقيقة لمدينتك — الطريقة المصرية (الهيئة العامة للمساحة)</p>
 
-      <div class="city-row">
-        <label for="citySelect">المدينة:</label>
-        <select id="citySelect"></select>
-        <button class="btn-ghost" id="refreshTimes">تحديث المواقيت</button>
+      <div class="loc-picker">
+        <div class="loc-row">
+          <label for="govSelect">المحافظة:</label>
+          <select id="govSelect"></select>
+          <label for="centerSelect">المركز:</label>
+          <select id="centerSelect"></select>
+          <label for="villageSelect">القرية:</label>
+          <select id="villageSelect"></select>
+        </div>
+        <div class="loc-row">
+          <button class="btn-ghost" id="locateBtn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg> حدد موقعي بدقة</button>
+          <button class="btn-ghost" id="refreshTimes">تحديث المواقيت</button>
+        </div>
+        <p class="loc-status" id="locStatus" aria-live="polite"></p>
       </div>
 
       <div class="next-prayer glass glass-panel" id="nextPrayerCard">
